@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Data anime</title>
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg: #0b1220;
+      --card: rgba(255,255,255,.06);
+      --card-border: rgba(255,255,255,.10);
+      --muted: rgba(255,255,255,.70);
+      --muted2: rgba(255,255,255,.55);
+      --accent: #6ea8fe;
+    }
+    body{
+      font-family: "Poppins", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(1200px 800px at 10% 10%, #15264a 0%, transparent 60%),
+                  radial-gradient(1000px 700px at 90% 20%, #2a1a4f 0%, transparent 55%),
+                  var(--bg);
+      color: #fff;
+      min-height: 100vh;
+    }
+    .glass{
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 18px;
+    }
+    .muted{ color: var(--muted); }
+    .muted2{ color: var(--muted2); }
+    .brand-badge{
+      display:inline-flex; align-items:center; gap:.5rem;
+      padding:.35rem .7rem;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: rgba(255,255,255,.04);
+      font-size: .85rem;
+      color: var(--muted);
+    }
+    .kpi-value{ font-size: 1.6rem; font-weight: 700; letter-spacing: .2px; }
+    .kpi-label{ font-size: .9rem; color: var(--muted2); }
+    .card-title{ font-weight: 650; }
+    .chart-wrap{ height: 320px; }
+    .table-wrap{
+      max-height: 360px;
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+    }
+    table.table{ margin-bottom: 0; }
+    thead th{
+      position: sticky;
+      top: 0;
+      background: rgba(11,18,32,.9);
+      backdrop-filter: blur(10px);
+      z-index: 1;
+      border-bottom: 1px solid var(--card-border) !important;
+    }
+    .form-control, .form-select{
+      background: rgba(255,255,255,.06);
+      color: #fff;
+      border: 1px solid var(--card-border);
+    }
+    .form-control:focus, .form-select:focus{
+      border-color: rgba(110,168,254,.7);
+      box-shadow: 0 0 0 .25rem rgba(110,168,254,.18);
+      background: rgba(255,255,255,.07);
+      color: #fff;
+    }
+    .btn-soft{
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--card-border);
+      color: #fff;
+    }
+    .btn-soft:hover{ background: rgba(255,255,255,.10); }
+    .spinner-overlay{
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,.45);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+    }
+    .spinner-box{
+      width: min(520px, 92vw);
+      padding: 18px 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.14);
+      display:flex;
+      align-items:center;
+      gap: 14px;
+    }
+    .spinner-text{ color: rgba(255,255,255,.85); }
+    .small-note{ font-size: .85rem; color: var(--muted2); }
+    .alert{
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: #fff;
+    }
+    .linkish{ color: #cfe2ff; text-decoration: none; }
+    .linkish:hover{ text-decoration: underline; }
+    .footer{
+      color: rgba(255,255,255,.55);
+      font-size: .85rem;
+    }
+    code{ color: #ffd369; }
+  </style>
+</head>
+
+<body>
+  <!-- Loading overlay -->
+  <div id="loadingOverlay" class="spinner-overlay">
+    <div class="spinner-box">
+      <div class="spinner-border" role="status" aria-label="Memuat"></div>
+      <div>
+        <div class="fw-semibold">Memuat...</div>
+        <div id="loadingMsg" class="spinner-text small-note">Mengambil data CSV dan menyiapkan visualisasi.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container py-4 py-lg-5">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-end gap-3 mb-4">
+      <div>
+        <div class="brand-badge mb-2">
+          <span class="fw-semibold">Dashboard</span>
+          <span class="muted2">•</span>
+          <span class="muted2">Bootstrap 5 + Chart.js</span>
+        </div>
+        <h1 class="display-6 mb-1">Dashboard Data Animeeek (wibu)</h1>
+        <p class="muted mb-0">Visualisasi ringkas dari dataset <span class="text-white fw-semibold">MALanime_cleanednew.csv</span> (client-side).</p>
+      </div>
+
+      <div class="glass p-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="small-note">Sumber data:</div>
+          <span class="badge text-bg-secondary">CSV lokal</span>
+          <span class="badge text-bg-secondary">API (opsional)</span>
+          <button id="btnReload" class="btn btn-soft btn-sm ms-lg-2">Muat Ulang</button>
+        </div>
+        <div class="small-note mt-2">
+          Letakkan file HTML ini <strong>sefolder</strong> dengan <code>MALanime_cleanednew.csv</code>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div id="alertBox" class="d-none mb-4"></div>
+
+    <!-- KPI cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-lg-4">
+        <div class="glass p-3 h-100">
+          <div class="kpi-label">Key Insight #1</div>
+          <div class="kpi-value" id="kpiCount">—</div>
+          <div class="small-note">Total count of records</div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-4">
+        <div class="glass p-3 h-100">
+          <div class="kpi-label">Key Insight #2</div>
+          <div class="kpi-value" id="kpiSum">—</div>
+          <div class="small-note">Sum of <span class="fw-semibold" id="kpiSumLabel">Members</span></div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-4">
+        <div class="glass p-3 h-100">
+          <div class="kpi-label">Key Insight #3</div>
+          <div class="kpi-value" id="kpiAvg">—</div>
+          <div class="small-note">Average of <span class="fw-semibold" id="kpiAvgLabel">Score</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls + Charts -->
+    <div class="row g-3">
+      <div class="col-12 col-xl-4">
+        <div class="glass p-3 h-100">
+          <h5 class="card-title mb-3">Kontrol Visualisasi</h5>
+
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label small-note mb-1">Kolom untuk SUM (angka)</label>
+              <select id="sumCol" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small-note mb-1">Kolom untuk AVERAGE (angka)</label>
+              <select id="avgCol" class="form-select form-select-sm"></select>
+            </div>
+
+            <hr class="border-light opacity-10 my-2">
+
+            <div class="col-6">
+              <label class="form-label small-note mb-1">Bar • X (kategori)</label>
+              <select id="barX" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small-note mb-1">Bar • Y (metrik)</label>
+              <select id="barY" class="form-select form-select-sm">
+                <option value="count" selected>Count</option>
+                <option value="avg">Average</option>
+                <option value="sum">Sum</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small-note mb-1">Bar • Y Column (untuk Sum/Avg)</label>
+              <select id="barYCol" class="form-select form-select-sm"></select>
+            </div>
+
+            <hr class="border-light opacity-10 my-2">
+
+            <div class="col-12">
+              <label class="form-label small-note mb-1">Pie/Doughnut • Kolom kategori</label>
+              <select id="pieCol" class="form-select form-select-sm"></select>
+            </div>
+
+            <hr class="border-light opacity-10 my-2">
+
+            <div class="col-6">
+              <label class="form-label small-note mb-1">Line • Waktu (X)</label>
+              <select id="lineX" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small-note mb-1">Line • Nilai (Y)</label>
+              <select id="lineY" class="form-select form-select-sm"></select>
+            </div>
+
+            <div class="col-12 mt-2 d-flex gap-2">
+              <button id="btnApply" class="btn btn-soft btn-sm flex-fill">Terapkan</button>
+              <button id="btnReset" class="btn btn-soft btn-sm">Reset</button>
+            </div>
+
+            <div class="col-12">
+              <div class="small-note mt-2">
+                Default visual: <code>Type → Count</code>, <code>Quality_Category</code>, <code>Year_Start → Score</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-8">
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="glass p-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h5 class="card-title mb-0">Chart 1 — Bar</h5>
+                <div class="small-note" id="barCaption">—</div>
+              </div>
+              <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="glass p-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h5 class="card-title mb-0">Chart 2 — Doughnut</h5>
+                <div class="small-note" id="pieCaption">—</div>
+              </div>
+              <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="glass p-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h5 class="card-title mb-0">Chart 3 — Line</h5>
+                <div class="small-note" id="lineCaption">—</div>
+              </div>
+              <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data table -->
+    <div class="glass p-3 mt-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h5 class="card-title mb-0">Data Mentah</h5>
+        <div class="d-flex align-items-center gap-2">
+          <input id="tableSearch" class="form-control form-control-sm" placeholder="Cari..." style="min-width: 220px;">
+          <select id="tableLimit" class="form-select form-select-sm" style="width: 110px;">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="250">250</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+      </div>
+      <div class="small-note mb-2 muted2">Tabel scrollable sederhana (client-side). Gunakan pencarian untuk filter cepat.</div>
+      <div class="table-wrap">
+        <table class="table table-sm table-hover table-dark align-middle">
+          <thead><tr id="tableHead"></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer mt-4">
+      <div class="muted2">
+        Catatan: Dashboard ini memproses CSV sepenuhnya di browser. Untuk dataset yang jauh lebih besar, pindahkan agregasi ke backend / warehouse.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========= CONFIG =========
+    const CSV_FILE = "MALanime_cleanednew.csv";
+
+    // API key diberikan user (opsional). Belum ada endpoint spesifik di requirement, jadi diperlakukan sebagai contoh.
+    // Jika Anda ingin memanggil Google API (Sheets/BigQuery/etc), isi API_ENDPOINT sesuai kebutuhan.
+    const API_KEY = "AIzaSyCdGAnNHgt0gZqZT58cxbOj9OmXJhfbsF0"; // (dibersihkan dari karakter penutup yang tidak valid)
+    const API_ENDPOINT = ""; // contoh: "https://sheets.googleapis.com/v4/spreadsheets/{SHEET_ID}/values/{RANGE}?key=" + API_KEY
+
+    // ========= STATE =========
+    let rawRows = [];
+    let columns = [];
+    let numericCols = [];
+    let categoricalCols = [];
+    let timeCols = [];
+    let charts = { bar: null, pie: null, line: null };
+
+    // ========= UI HELPERS =========
+    const $ = (sel) => document.querySelector(sel);
+    function showLoading(msg){
+      $("#loadingMsg").textContent = msg || "Memuat...";
+      $("#loadingOverlay").style.display = "flex";
+    }
+    function hideLoading(){
+      $("#loadingOverlay").style.display = "none";
+    }
+    function showAlert(type, title, message){
+      const box = $("#alertBox");
+      box.className = "alert mb-4";
+      box.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <div class="fw-semibold">${escapeHtml(title || "Info")}</div>
+            <div class="muted2">${escapeHtml(message || "")}</div>
+          </div>
+          <button class="btn btn-soft btn-sm" id="btnDismiss">Tutup</button>
+        </div>
+      `;
+      box.classList.remove("d-none");
+      $("#btnDismiss").onclick = () => box.classList.add("d-none");
+      // subtle type hint
+      if(type === "danger") box.style.borderColor = "rgba(255, 107, 107, .35)";
+      if(type === "warning") box.style.borderColor = "rgba(255, 193, 7, .35)";
+      if(type === "success") box.style.borderColor = "rgba(25, 135, 84, .35)";
+    }
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[s]));
+    }
+    function formatNumber(n, digits=0){
+      if(n === null || n === undefined || Number.isNaN(n)) return "—";
+      return Number(n).toLocaleString(undefined, { maximumFractionDigits: digits });
+    }
+
+    // ========= CSV PARSING =========
+    // Simple robust CSV parser that respects quotes.
+    function parseCSV(text){
+      const rows = [];
+      let i = 0, field = "", row = [], inQuotes = false;
+
+      while(i < text.length){
+        const c = text[i];
+
+        if(inQuotes){
+          if(c === '"'){
+            if(text[i+1] === '"'){ // escaped quote
+              field += '"'; i += 2; continue;
+            } else {
+              inQuotes = false; i++; continue;
+            }
+          } else {
+            field += c; i++; continue;
+          }
+        } else {
+          if(c === '"'){ inQuotes = true; i++; continue; }
+          if(c === ","){ row.push(field); field = ""; i++; continue; }
+          if(c === "\r"){ i++; continue; }
+          if(c === "\n"){ row.push(field); rows.push(row); field=""; row=[]; i++; continue; }
+          field += c; i++; continue;
+        }
+      }
+      // last field
+      row.push(field);
+      if(row.length > 1 || row[0] !== "") rows.push(row);
+      return rows;
+    }
+
+    function toNumber(val){
+      if(val === null || val === undefined) return NaN;
+      const s = String(val).trim();
+      if(s === "") return NaN;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function inferColumns(data){
+      columns = Object.keys(data[0] || {});
+      const sampleN = Math.min(400, data.length);
+      const stats = new Map(columns.map(c => [c, { num:0, nonEmpty:0, dateLike:0 }]));
+
+      for(let i=0;i<sampleN;i++){
+        const r = data[i];
+        for(const c of columns){
+          const v = r[c];
+          if(v === null || v === undefined || String(v).trim() === "") continue;
+          stats.get(c).nonEmpty++;
+          const n = toNumber(v);
+          if(Number.isFinite(n)) stats.get(c).num++;
+          // date-like: simple check for YYYY or YYYY-MM-DD patterns
+          const s = String(v).trim();
+          if(/^\d{4}(-\d{1,2}(-\d{1,2})?)?$/.test(s)) stats.get(c).dateLike++;
+        }
+      }
+
+      numericCols = [];
+      categoricalCols = [];
+      timeCols = [];
+
+      for(const c of columns){
+        const st = stats.get(c);
+        const fracNum = st.nonEmpty ? st.num / st.nonEmpty : 0;
+        const fracDate = st.nonEmpty ? st.dateLike / st.nonEmpty : 0;
+
+        if(fracNum >= 0.85) numericCols.push(c);
+        else categoricalCols.push(c);
+
+        if(fracDate >= 0.65 || /year|date|time|period|decade/i.test(c)) timeCols.push(c);
+      }
+
+      // Ensure we have some reasonable defaults
+      if(!timeCols.includes("Year_Start") && columns.includes("Year_Start")) timeCols.unshift("Year_Start");
+      if(!categoricalCols.includes("Type") && columns.includes("Type")) categoricalCols.unshift("Type");
+      if(!categoricalCols.includes("Quality_Category") && columns.includes("Quality_Category")) categoricalCols.unshift("Quality_Category");
+      if(!numericCols.includes("Members") && columns.includes("Members")) numericCols.unshift("Members");
+      if(!numericCols.includes("Score") && columns.includes("Score")) numericCols.unshift("Score");
+    }
+
+    // ========= AGGREGATIONS =========
+    function groupBy(data, key){
+      const m = new Map();
+      for(const r of data){
+        const k = (r[key] ?? "").toString().trim();
+        if(!m.has(k)) m.set(k, []);
+        m.get(k).push(r);
+      }
+      return m;
+    }
+
+    function aggBar(data, xCol, mode, yCol){
+      const groups = groupBy(data, xCol);
+      const labels = [];
+      const values = [];
+
+      for(const [k, rows] of groups.entries()){
+        if(k === "") continue;
+        labels.push(k);
+
+        if(mode === "count"){
+          values.push(rows.length);
+        } else if(mode === "sum"){
+          let s=0;
+          for(const r of rows){
+            const n = toNumber(r[yCol]);
+            if(Number.isFinite(n)) s += n;
+          }
+          values.push(s);
+        } else { // avg
+          let s=0, c=0;
+          for(const r of rows){
+            const n = toNumber(r[yCol]);
+            if(Number.isFinite(n)){ s+=n; c++; }
+          }
+          values.push(c ? s/c : 0);
+        }
+      }
+
+      // sort desc
+      const zipped = labels.map((l, i) => ({l, v: values[i]}))
+                           .sort((a,b) => b.v - a.v)
+                           .slice(0, 18); // limit top categories for readability
+
+      return { labels: zipped.map(d=>d.l), values: zipped.map(d=>d.v) };
+    }
+
+    function aggPie(data, catCol){
+      const groups = groupBy(data, catCol);
+      const labels = [];
+      const values = [];
+
+      for(const [k, rows] of groups.entries()){
+        if(k === "") continue;
+        labels.push(k);
+        values.push(rows.length);
+      }
+      const zipped = labels.map((l, i) => ({l, v: values[i]})).sort((a,b)=>b.v-a.v);
+      // keep top 10, rest -> "Other"
+      const top = zipped.slice(0, 10);
+      const rest = zipped.slice(10);
+      const other = rest.reduce((acc, d)=>acc+d.v, 0);
+      if(other > 0) top.push({l: "Other", v: other});
+      return { labels: top.map(d=>d.l), values: top.map(d=>d.v) };
+    }
+
+    function aggLine(data, xCol, yCol){
+      // x: time-like or numeric. We'll aggregate by unique x (as string), sort numerically if possible.
+      const m = new Map();
+      for(const r of data){
+        const xRaw = (r[xCol] ?? "").toString().trim();
+        const y = toNumber(r[yCol]);
+        if(xRaw === "" || !Number.isFinite(y)) continue;
+        if(!m.has(xRaw)) m.set(xRaw, {sum:0, count:0});
+        const obj = m.get(xRaw);
+        obj.sum += y;
+        obj.count += 1;
+      }
+
+      const items = [];
+      for(const [x, obj] of m.entries()){
+        items.push({ x, v: obj.count ? obj.sum/obj.count : 0 });
+      }
+
+      // Sort by numeric if mostly numeric, else lexicographic
+      const numericShare = items.reduce((acc, it)=>acc + (Number.isFinite(Number(it.x)) ? 1 : 0), 0) / Math.max(1, items.length);
+      if(numericShare >= 0.7){
+        items.sort((a,b)=>Number(a.x)-Number(b.x));
+      } else {
+        items.sort((a,b)=>a.x.localeCompare(b.x));
+      }
+
+      return { labels: items.map(d=>d.x), values: items.map(d=>d.v) };
+    }
+
+    // ========= CHART RENDERING =========
+    function destroyChart(ch){
+      if(ch){ try{ ch.destroy(); }catch(e){} }
+    }
+
+    function renderBar(cfg){
+      destroyChart(charts.bar);
+      const ctx = $("#barChart");
+      charts.bar = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: cfg.labels,
+          datasets: [{
+            label: cfg.label,
+            data: cfg.values,
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: true, labels: { color: "rgba(255,255,255,.85)" } },
+            tooltip: { enabled: true }
+          },
+          scales: {
+            x: { ticks: { color: "rgba(255,255,255,.75)" }, grid: { color: "rgba(255,255,255,.08)" } },
+            y: { ticks: { color: "rgba(255,255,255,.75)" }, grid: { color: "rgba(255,255,255,.08)" } }
+          }
+        }
+      });
+    }
+
+    function renderPie(cfg){
+      destroyChart(charts.pie);
+      const ctx = $("#pieChart");
+      charts.pie = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: cfg.labels,
+          datasets: [{
+            label: cfg.label,
+            data: cfg.values,
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { color: "rgba(255,255,255,.85)" } }
+          }
+        }
+      });
+    }
+
+    function renderLine(cfg){
+      destroyChart(charts.line);
+      const ctx = $("#lineChart");
+      charts.line = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: cfg.labels,
+          datasets: [{
+            label: cfg.label,
+            data: cfg.values,
+            tension: 0.25,
+            pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: true, labels: { color: "rgba(255,255,255,.85)" } }
+          },
+          scales: {
+            x: { ticks: { color: "rgba(255,255,255,.75)", maxRotation: 0 }, grid: { color: "rgba(255,255,255,.08)" } },
+            y: { ticks: { color: "rgba(255,255,255,.75)" }, grid: { color: "rgba(255,255,255,.08)" } }
+          }
+        }
+      });
+    }
+
+    // ========= TABLE =========
+    function renderTable(data, cols, limit, query){
+      const tbody = $("#tableBody");
+      const head = $("#tableHead");
+
+      // header
+      head.innerHTML = cols.map(c => `<th class="text-nowrap">${escapeHtml(c)}</th>`).join("");
+
+      // filter
+      let rows = data;
+      if(query){
+        const q = query.toLowerCase();
+        rows = data.filter(r => cols.some(c => String(r[c] ?? "").toLowerCase().includes(q)));
+      }
+
+      rows = rows.slice(0, limit);
+
+      // body
+      const html = rows.map(r => {
+        return `<tr>${cols.map(c => `<td class="text-nowrap">${escapeHtml(r[c] ?? "")}</td>`).join("")}</tr>`;
+      }).join("");
+      tbody.innerHTML = html || `<tr><td colspan="${cols.length}" class="text-center muted2 py-4">Tidak ada data</td></tr>`;
+    }
+
+    // ========= DASHBOARD LOGIC =========
+    function fillSelect(sel, items, preferred){
+      const el = $(sel);
+      el.innerHTML = items.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if(preferred && items.includes(preferred)) el.value = preferred;
+    }
+
+    function initControls(){
+      // Numeric selects
+      fillSelect("#sumCol", numericCols, columns.includes("Members") ? "Members" : numericCols[0]);
+      fillSelect("#avgCol", numericCols, columns.includes("Score") ? "Score" : numericCols[0]);
+
+      // Bar
+      fillSelect("#barX", categoricalCols, columns.includes("Type") ? "Type" : categoricalCols[0]);
+      fillSelect("#barYCol", numericCols, columns.includes("Score") ? "Score" : numericCols[0]);
+
+      // Pie
+      fillSelect("#pieCol", categoricalCols, columns.includes("Quality_Category") ? "Quality_Category" : categoricalCols[0]);
+
+      // Line
+      fillSelect("#lineX", timeCols.length ? timeCols : columns, columns.includes("Year_Start") ? "Year_Start" : (timeCols[0] || columns[0]));
+      fillSelect("#lineY", numericCols, columns.includes("Score") ? "Score" : numericCols[0]);
+
+      // Defaults for barY mode
+      $("#barY").value = "count";
+
+      // Buttons
+      $("#btnApply").onclick = () => applyAll();
+      $("#btnReset").onclick = () => {
+        initControls();
+        applyAll();
+      };
+
+      // Disable barYCol when mode is count
+      $("#barY").onchange = () => {
+        $("#barYCol").disabled = ($("#barY").value === "count");
+      };
+      $("#barYCol").disabled = true;
+    }
+
+    function computeKpis(){
+      const count = rawRows.length;
+
+      const sumCol = $("#sumCol").value;
+      const avgCol = $("#avgCol").value;
+
+      let sum = 0;
+      let avgSum = 0, avgCount = 0;
+
+      for(const r of rawRows){
+        const s = toNumber(r[sumCol]);
+        if(Number.isFinite(s)) sum += s;
+
+        const a = toNumber(r[avgCol]);
+        if(Number.isFinite(a)){ avgSum += a; avgCount++; }
+      }
+
+      $("#kpiCount").textContent = formatNumber(count);
+      $("#kpiSum").textContent = formatNumber(sum);
+      $("#kpiAvg").textContent = formatNumber(avgCount ? avgSum/avgCount : 0, 3);
+
+      $("#kpiSumLabel").textContent = sumCol;
+      $("#kpiAvgLabel").textContent = avgCol;
+    }
+
+    function applyAll(){
+      computeKpis();
+
+      // Bar
+      const barX = $("#barX").value;
+      const barMode = $("#barY").value;
+      const barYCol = $("#barYCol").value;
+
+      const barAgg = aggBar(rawRows, barX, barMode, barYCol);
+      const barLabel = barMode === "count" ? "Count" : (barMode.toUpperCase() + " of " + barYCol);
+      $("#barCaption").textContent = `${barX} → ${barLabel}`;
+      renderBar({ labels: barAgg.labels, values: barAgg.values, label: barLabel });
+
+      // Pie
+      const pieCol = $("#pieCol").value;
+      const pieAgg = aggPie(rawRows, pieCol);
+      $("#pieCaption").textContent = `Distribusi ${pieCol}`;
+      renderPie({ labels: pieAgg.labels, values: pieAgg.values, label: pieCol });
+
+      // Line
+      const lineX = $("#lineX").value;
+      const lineY = $("#lineY").value;
+      const lineAgg = aggLine(rawRows, lineX, lineY);
+      $("#lineCaption").textContent = `${lineX} → AVG(${lineY})`;
+      renderLine({ labels: lineAgg.labels, values: lineAgg.values, label: `AVG(${lineY})` });
+
+      // Table
+      const limit = Number($("#tableLimit").value || 100);
+      const query = $("#tableSearch").value || "";
+      renderTable(rawRows, columns, limit, query);
+    }
+
+    async function loadCSV(){
+      showLoading("Mengambil CSV via fetch()…");
+
+      const res = await fetch(CSV_FILE, { cache: "no-store" });
+      if(!res.ok){
+        throw new Error(`Gagal mengambil CSV: ${res.status} ${res.statusText}. Pastikan file "${CSV_FILE}" satu folder dengan HTML.`);
+      }
+      const text = await res.text();
+
+      showLoading("Parsing CSV…");
+      const parsed = parseCSV(text);
+      if(!parsed.length) throw new Error("CSV kosong atau format tidak valid.");
+
+      const header = parsed[0].map(h => h.trim());
+      const body = parsed.slice(1);
+
+      rawRows = body.map(arr => {
+        const obj = {};
+        for(let i=0;i<header.length;i++){
+          obj[header[i]] = (arr[i] ?? "").trim();
+        }
+        return obj;
+      }).filter(r => Object.values(r).some(v => String(v).trim() !== ""));
+
+      inferColumns(rawRows);
+      initControls();
+      applyAll();
+    }
+
+    async function callOptionalApi(){
+      // Requirement menyebut API key, tapi tanpa endpoint yang jelas.
+      // Fungsi ini disiapkan agar Anda bisa mengaktifkannya nanti.
+      if(!API_ENDPOINT) return;
+
+      try{
+        showLoading("Memanggil API…");
+        const r = await fetch(API_ENDPOINT, { method: "GET" });
+        if(!r.ok) throw new Error(`API error: ${r.status} ${r.statusText}`);
+        const payload = await r.json();
+        console.log("API payload:", payload);
+      }catch(err){
+        showAlert("warning", "API opsional gagal", err.message + " (Dashboard tetap berjalan menggunakan CSV.)");
+      }finally{
+        hideLoading();
+      }
+    }
+
+    async function boot(){
+      $("#btnReload").onclick = async () => {
+        $("#alertBox").classList.add("d-none");
+        await main();
+      };
+
+      $("#tableSearch").addEventListener("input", () => applyAll());
+      $("#tableLimit").addEventListener("change", () => applyAll());
+
+      await main();
+    }
+
+    async function main(){
+      try{
+        $("#alertBox").classList.add("d-none");
+        await loadCSV();
+        hideLoading();
+        await callOptionalApi(); // tidak mengganggu jika endpoint kosong
+      }catch(err){
+        hideLoading();
+        showAlert("danger", "Gagal memuat dashboard", err.message);
+        console.error(err);
+      }
+    }
+
+    boot();
+  </script>
+
+  <!-- Bootstrap JS (optional but handy for components) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
